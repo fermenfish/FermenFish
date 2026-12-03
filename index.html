@@ -48,11 +48,12 @@
     }
     .card {
       background: var(--card); border: 1px solid var(--card-border);
-      border-radius: 14px; padding: 20px;
+      border-radius: 14px; padding: 20px; margin-bottom: 20px;
     }
+    .grid-sensors .card { margin-bottom: 0; }
     .card-title {
       font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.8px;
-      color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between;
+      color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
     }
     .metric-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
     .metric-val { font-size: 2.7rem; font-weight: 700; line-height: 1; }
@@ -60,12 +61,13 @@
 
     .pill {
       display: inline-block; padding: 4px 10px; border-radius: 6px;
-      font-size: 0.8rem; font-weight: 600;
+      font-size: 0.78rem; font-weight: 600;
     }
     .pill-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
     .pill-cold { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
     .pill-hot { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
     .pill-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .pill-off { background: rgba(71, 85, 105, 0.35); color: #94a3b8; }
 
     .sub-info { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
 
@@ -86,14 +88,29 @@
     }
     .relay-state.active {
       background: rgba(34, 197, 94, 0.2); color: #4ade80; border-color: var(--ok);
-      box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
     }
     .relay-state.active-heat {
       background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: var(--warn);
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
     }
 
-    .chart-card { height: 310px; position: relative; }
+    .chart-card { height: 290px; position: relative; }
+
+    .btn-refresh {
+      background: rgba(56, 189, 248, 0.15); color: var(--accent);
+      border: 1px solid var(--accent); border-radius: 8px; padding: 6px 12px;
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-refresh:hover { background: rgba(56, 189, 248, 0.28); }
+
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
+    th {
+      position: sticky; top: 0; background: #162032; color: var(--muted);
+      padding: 11px 12px; border-bottom: 1px solid var(--card-border); font-weight: 600;
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid rgba(51, 65, 85, 0.6); }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+
     @media (max-width: 600px) {
       .status-box { align-items: flex-start; }
       .metric-val { font-size: 2.2rem; }
@@ -176,26 +193,52 @@
     <section class="card">
       <div class="card-title">
         <span>Grafik Tren Suhu & pH (Sesi Aktif)</span>
-        <span>Update Real-Time</span>
+        <span>Mode Hemat EMQX</span>
       </div>
       <div class="chart-card">
         <canvas id="telemetryChart"></canvas>
+      </div>
+    </section>
+
+    <!-- TABEL LOG DATA DARI GOOGLE SPREADSHEET -->
+    <section class="card">
+      <div class="card-title">
+        <span>Riwayat Log Pengukuran (Google Spreadsheet)</span>
+        <button class="btn-refresh" onclick="muatLogSheet()">Muat Ulang Log</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu (WIB)</th>
+              <th>Suhu (°C)</th>
+              <th>pH</th>
+              <th>Heater</th>
+              <th>Kipas Heater</th>
+              <th>Exhaust</th>
+            </tr>
+          </thead>
+          <tbody id="sheetLogBody">
+            <tr><td colspan="6" style="color:#94a3b8;text-align:center;">Memuat riwayat dari Google Sheet...</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
   </div>
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI EMQX CLOUD (WEBSOCKET SECURE) & DATA.JSON FALLBACK
+    // 1. KONFIGURASI EMQX CLOUD & GOOGLE SPREADSHEET
     // =========================================================================
-    const MQTT_WSS_URL   = "wss://m2ef59e1.ala.asia-southeast1.emqxsl.com:8084/mqtt";
-    const MQTT_USER      = "fermenfish";
-    const MQTT_PASS      = "fermenfish123";
-    const TOPIC_MAIN     = "fermenfish/esp32-02/telemetry";
-    const TOPIC_PH       = "fermenfish/esp32-01/ph";
+    const MQTT_WSS_URL      = "wss://m2ef59e1.ala.asia-southeast1.emqxsl.com:8084/mqtt";
+    const MQTT_USER         = "fermenfish";
+    const MQTT_PASS         = "fermenfish123";
+    const TOPIC_MAIN        = "fermenfish/esp32-02/telemetry";
+    const TOPIC_PH          = "fermenfish/esp32-01/ph";
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzBRBhG7ExtdI1yQaf9wDe1_sqy9zrtCvBv7gVd9A7IisW00OsFbJS1w5ECca-lMrS5/exec";
 
     // =========================================================================
-    // 2. INISIALISASI GRAFIK CHART.JS
+    // 2. GRAFIK CHART.JS
     // =========================================================================
     const maxPoints = 30;
     const ctx = document.getElementById("telemetryChart").getContext("2d");
@@ -258,7 +301,7 @@
     }
 
     // =========================================================================
-    // 3. FUNGSI PEMBARUAN TAMPILAN DASHBOARD
+    // 3. PEMBARUAN TAMPILAN SENSOR & RELAY
     // =========================================================================
     function setRelayUI(elId, isOn, isHeatStyle) {
       const el = document.getElementById(elId);
@@ -282,20 +325,25 @@
         }
       }
       if (typeof mvVal === "number" && !isNaN(mvVal)) {
-        document.getElementById("phVoltage").textContent = `ADC: ${mvVal.toFixed(1)} mV`;
+        document.getElementById("phVoltage").textContent = `ADC: ${mvVal.toFixed(0)} mV`;
       }
     }
 
-    function updateTelemetryUI(data, sourceLabel) {
-      if (typeof data.temperature === "number") {
-        const t = data.temperature;
-        document.getElementById("tempVal").textContent = t.toFixed(1);
+    function updateTelemetryUI(data) {
+      const suhu = (typeof data.t === "number") ? data.t : data.temperature;
+      const ph   = (typeof data.p === "number") ? data.p : data.ph;
+      const htr  = (data.h !== undefined) ? Boolean(data.h) : Boolean(data.heater);
+      const fan  = (data.f !== undefined) ? Boolean(data.f) : Boolean(data.fan_heater);
+      const exh  = (data.e !== undefined) ? Boolean(data.e) : Boolean(data.exhaust);
+
+      if (typeof suhu === "number") {
+        document.getElementById("tempVal").textContent = suhu.toFixed(1);
         const tBadge = document.getElementById("tempBadge");
 
-        if (t < 25.0) {
+        if (suhu < 25.0) {
           tBadge.textContent = "Suhu Rendah (< 25°C) — Pemanasan";
           tBadge.className = "pill pill-cold";
-        } else if (t > 30.0) {
+        } else if (suhu > 30.0) {
           tBadge.textContent = "Suhu Tinggi (> 30°C) — Sirkulasi";
           tBadge.className = "pill pill-hot";
         } else {
@@ -304,33 +352,53 @@
         }
       }
 
-      if (typeof data.ph === "number") {
-        updatePhUI(data.ph, null);
+      if (typeof ph === "number") {
+        updatePhUI(ph, null);
       }
 
-      setRelayUI("relayHeater",  Boolean(data.heater),     true);
-      setRelayUI("relayFan",     Boolean(data.fan_heater), true);
-      setRelayUI("relayExhaust", Boolean(data.exhaust),    false);
+      setRelayUI("relayHeater",  htr, true);
+      setRelayUI("relayFan",     fan, true);
+      setRelayUI("relayExhaust", exh, false);
 
       const nowStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
-      document.getElementById("lastUpdate").textContent = `Update terakhir: ${nowStr} (${sourceLabel})`;
+      document.getElementById("lastUpdate").textContent = `Update EMQX terakhir: ${nowStr}`;
 
-      if (typeof data.temperature === "number" && typeof data.ph === "number") {
-        tambahDataGrafik(data.temperature, data.ph);
+      if (typeof suhu === "number" && typeof ph === "number") {
+        tambahDataGrafik(suhu, ph);
       }
     }
 
     // =========================================================================
-    // 4. FALLBACK PEMBACAAN FILE data.json DARI REPOSITORY GITHUB
+    // 4. MEMUAT LOG TABEL DARI GOOGLE SPREADSHEET
     // =========================================================================
-    async function muatDariDataJson() {
+    function badgeStatus(val) {
+      const isOn = String(val).toUpperCase() === "ON";
+      return `<span class="pill ${isOn ? "pill-ok" : "pill-off"}">${isOn ? "ON" : "OFF"}</span>`;
+    }
+
+    async function muatLogSheet() {
+      const tbody = document.getElementById("sheetLogBody");
       try {
-        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) return;
-        const json = await res.json();
-        updateTelemetryUI(json, "data.json");
-      } catch (e) {
-        // Abaikan jika data.json belum terbentuk
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read`);
+        const rows = await res.json();
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" style="color:#94a3b8;text-align:center;">Belum ada baris pengukuran di Google Sheet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td>${r.waktu}</td>
+            <td><strong>${Number(r.suhu).toFixed(2)}</strong></td>
+            <td><strong>${Number(r.ph).toFixed(2)}</strong></td>
+            <td>${badgeStatus(r.heater)}</td>
+            <td>${badgeStatus(r.fan)}</td>
+            <td>${badgeStatus(r.exhaust)}</td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#fca5a5;text-align:center;">Gagal memuat log Sheet. Pastikan Apps Script sudah di-deploy ulang sebagai New Version.</td></tr>`;
       }
     }
 
@@ -342,7 +410,7 @@
       password: MQTT_PASS,
       clientId: "WEB-FF-" + Math.random().toString(16).substring(2, 8),
       clean: true,
-      reconnectPeriod: 4000
+      reconnectPeriod: 5000
     });
 
     client.on("connect", () => {
@@ -358,24 +426,27 @@
 
     client.on("close", () => {
       document.getElementById("connDot").className = "dot offline";
-      document.getElementById("connText").textContent = "EMQX Terputus (Mode JSON)";
+      document.getElementById("connText").textContent = "EMQX Terputus";
     });
 
     client.on("message", (topic, message) => {
       try {
         const payload = JSON.parse(message.toString());
         if (topic === TOPIC_MAIN) {
-          updateTelemetryUI(payload, "EMQX Live");
+          updateTelemetryUI(payload);
         } else if (topic === TOPIC_PH) {
-          updatePhUI(payload.ph, payload.mv);
+          const phVal = (typeof payload.p === "number") ? payload.p : payload.ph;
+          const mvVal = (typeof payload.v === "number") ? payload.v : payload.mv;
+          updatePhUI(phVal, mvVal);
         }
       } catch (err) {
         console.error("Format JSON tidak valid:", err);
       }
     });
 
-    // Muat data awal dari data.json segera saat halaman dibuka
-    muatDariDataJson();
+    // Muat log tabel saat halaman dibuka & perbarui otomatis tiap 60 detik
+    muatLogSheet();
+    setInterval(muatLogSheet, 60000);
   </script>
 </body>
 </html>
