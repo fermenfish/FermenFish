@@ -13,6 +13,23 @@ const CONFIG = {
 };
 
 // ============================================================================
+// KONTROL TRANSISI LAYER OPENING <-> MENU UTAMA
+// ============================================================================
+function masukDashboard() {
+  const opening = document.getElementById("openingScreen");
+  if (opening) {
+    opening.classList.add("hidden");
+  }
+}
+
+function bukaOpening() {
+  const opening = document.getElementById("openingScreen");
+  if (opening) {
+    opening.classList.remove("hidden");
+  }
+}
+
+// ============================================================================
 // INISIALISASI GRAFIK CHART.JS
 // ============================================================================
 const ctx = document.getElementById("telemetryChart").getContext("2d");
@@ -214,6 +231,18 @@ async function muatLogSheet() {
 // ============================================================================
 // KONEKSI REAL-TIME EMQX CLOUD (MQTT OVER WSS)
 // ============================================================================
+function syncConnectionBadges(stateClass, mainText, openingText) {
+  document.getElementById("connDot").className = "dot " + stateClass;
+  document.getElementById("connText").textContent = mainText;
+
+  const openDot = document.getElementById("openingConnDot");
+  const openTxt = document.getElementById("openingConnText");
+  if (openDot && openTxt) {
+    openDot.className = "dot " + stateClass;
+    openTxt.textContent = openingText;
+  }
+}
+
 const client = mqtt.connect(CONFIG.mqttUrl, {
   username: CONFIG.mqttUser,
   password: CONFIG.mqttPass,
@@ -223,19 +252,16 @@ const client = mqtt.connect(CONFIG.mqttUrl, {
 });
 
 client.on("connect", () => {
-  document.getElementById("connDot").className = "dot online";
-  document.getElementById("connText").textContent = "EMQX Cloud LIVE";
+  syncConnectionBadges("online", "EMQX Cloud LIVE", "Sistem Siap • Terhubung EMQX Cloud");
   client.subscribe([CONFIG.topicMain, CONFIG.topicPh]);
 });
 
 client.on("reconnect", () => {
-  document.getElementById("connDot").className = "dot";
-  document.getElementById("connText").textContent = "Menghubungkan ulang...";
+  syncConnectionBadges("", "Menghubungkan ulang...", "Menghubungkan ulang ke EMQX...");
 });
 
 client.on("close", () => {
-  document.getElementById("connDot").className = "dot offline";
-  document.getElementById("connText").textContent = "EMQX Terputus";
+  syncConnectionBadges("offline", "EMQX Terputus", "Koneksi EMQX terputus (Mode Riwayat Sheet)");
 });
 
 client.on("message", (topic, message) => {
@@ -253,6 +279,6 @@ client.on("message", (topic, message) => {
   }
 });
 
-// Jalankan sinkronisasi awal & interval rutin
+// Jalankan sinkronisasi awal & interval rutin di latar belakang sejak opening
 muatLogSheet();
 setInterval(muatLogSheet, CONFIG.sheetRefreshMs);
