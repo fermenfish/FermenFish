@@ -22,16 +22,16 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
-    .container { max-width: 1040px; margin: 0 auto; }
+    .container { max-width: 1060px; margin: 0 auto; }
 
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--card-border); margin-bottom: 22px;
     }
-    .brand h1 { font-size: 1.5rem; letter-spacing: 0.5px; color: var(--accent); }
-    .brand p { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .brand h1 { font-size: 1.55rem; letter-spacing: 0.5px; color: var(--accent); }
+    .brand p { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
 
-    .status-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .status-box { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
     .badge {
       display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
       border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #1e293b;
@@ -54,6 +54,7 @@
     .card-title {
       font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.8px;
       color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+      gap: 10px;
     }
     .metric-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
     .metric-val { font-size: 2.7rem; font-weight: 700; line-height: 1; }
@@ -95,14 +96,16 @@
 
     .chart-card { height: 290px; position: relative; }
 
+    .table-actions { display: flex; align-items: center; gap: 10px; }
+    .sheet-status { font-size: 0.75rem; color: var(--muted); text-transform: none; letter-spacing: 0; }
     .btn-refresh {
       background: rgba(56, 189, 248, 0.15); color: var(--accent);
       border: 1px solid var(--accent); border-radius: 8px; padding: 6px 12px;
-      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: background 0.2s;
     }
     .btn-refresh:hover { background: rgba(56, 189, 248, 0.28); }
 
-    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+    .table-wrap { overflow-x: auto; max-height: 380px; overflow-y: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
     th {
       position: sticky; top: 0; background: #162032; color: var(--muted);
@@ -138,7 +141,7 @@
       <div class="card">
         <div class="card-title">
           <span>Suhu Ruang Fermentasi</span>
-          <span>DS18B20</span>
+          <span>DS18B20 (ESP32 #2)</span>
         </div>
         <div class="metric-row">
           <span id="tempVal" class="metric-val">--.-</span>
@@ -192,8 +195,8 @@
     <!-- GRAFIK REAL-TIME -->
     <section class="card">
       <div class="card-title">
-        <span>Grafik Tren Suhu & pH (Sesi Aktif)</span>
-        <span>Mode Hemat EMQX</span>
+        <span>Grafik Tren Suhu & pH</span>
+        <span>EMQX Cloud + Riwayat Sheet</span>
       </div>
       <div class="chart-card">
         <canvas id="telemetryChart"></canvas>
@@ -204,7 +207,10 @@
     <section class="card">
       <div class="card-title">
         <span>Riwayat Log Pengukuran (Google Spreadsheet)</span>
-        <button class="btn-refresh" onclick="muatLogSheet()">Muat Ulang Log</button>
+        <div class="table-actions">
+          <span id="sheetSyncInfo" class="sheet-status"></span>
+          <button class="btn-refresh" onclick="muatLogSheet()">Muat Ulang Log</button>
+        </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -228,7 +234,7 @@
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI EMQX CLOUD & GOOGLE SPREADSHEET
+    // 1. KONFIGURASI EMQX CLOUD & GOOGLE SPREADSHEET (FERMENFISH v2.1)
     // =========================================================================
     const MQTT_WSS_URL      = "wss://m2ef59e1.ala.asia-southeast1.emqxsl.com:8084/mqtt";
     const MQTT_USER         = "fermenfish";
@@ -286,9 +292,8 @@
       }
     });
 
-    function tambahDataGrafik(suhu, ph) {
-      const waktu = new Date().toLocaleTimeString("id-ID", { hour12: false });
-      telemetryChart.data.labels.push(waktu);
+    function tambahDataGrafik(labelWaktu, suhu, ph) {
+      telemetryChart.data.labels.push(labelWaktu);
       telemetryChart.data.datasets[0].data.push(suhu);
       telemetryChart.data.datasets[1].data.push(ph);
 
@@ -364,7 +369,7 @@
       document.getElementById("lastUpdate").textContent = `Update EMQX terakhir: ${nowStr}`;
 
       if (typeof suhu === "number" && typeof ph === "number") {
-        tambahDataGrafik(suhu, ph);
+        tambahDataGrafik(nowStr, suhu, ph);
       }
     }
 
@@ -372,18 +377,25 @@
     // 4. MEMUAT LOG TABEL DARI GOOGLE SPREADSHEET
     // =========================================================================
     function badgeStatus(val) {
-      const isOn = String(val).toUpperCase() === "ON";
+      const isOn = String(val).toUpperCase() === "ON" || val === 1 || val === "1";
       return `<span class="pill ${isOn ? "pill-ok" : "pill-off"}">${isOn ? "ON" : "OFF"}</span>`;
     }
 
     async function muatLogSheet() {
       const tbody = document.getElementById("sheetLogBody");
+      const statusEl = document.getElementById("sheetSyncInfo");
+      statusEl.textContent = "Menyinkronkan...";
+
       try {
-        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read`);
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read&_=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const rows = await res.json();
 
+        const syncTime = new Date().toLocaleTimeString("id-ID", { hour12: false });
+        statusEl.textContent = `Sinkron: ${syncTime}`;
+
         if (!Array.isArray(rows) || rows.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" style="color:#94a3b8;text-align:center;">Belum ada baris pengukuran di Google Sheet.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" style="color:#94a3b8;text-align:center;">Terhubung ke Google Sheet, tetapi belum ada baris data pengukuran.</td></tr>`;
           return;
         }
 
@@ -397,8 +409,18 @@
             <td>${badgeStatus(r.exhaust)}</td>
           </tr>
         `).join("");
+
+        // Isi grafik awal dari riwayat Sheet jika grafik masih kosong
+        if (telemetryChart.data.labels.length === 0) {
+          const riwayatUrut = [...rows].reverse();
+          riwayatUrut.forEach(r => {
+            const jam = String(r.waktu).split(" ").pop() || r.waktu;
+            tambahDataGrafik(jam, Number(r.suhu), Number(r.ph));
+          });
+        }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color:#fca5a5;text-align:center;">Gagal memuat log Sheet. Pastikan Apps Script sudah di-deploy ulang sebagai New Version.</td></tr>`;
+        statusEl.textContent = "Gagal sinkron";
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#fca5a5;text-align:center;">Gagal memuat log Sheet. Pastikan Apps Script sudah di-deploy ulang sebagai New Version (akses Anyone).</td></tr>`;
       }
     }
 
