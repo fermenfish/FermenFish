@@ -9,7 +9,76 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-  <div class="container">
+  <!-- =======================================================================
+       LAYER 1: LAYAR OPENING / SPLASH SCREEN APLIKASI
+       ======================================================================= -->
+  <section id="openingScreen" class="opening-layer">
+    <div class="opening-glow glow-1"></div>
+    <div class="opening-glow glow-2"></div>
+
+    <div class="opening-card">
+      <div class="opening-logo">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" stroke="url(#gradRing)" stroke-width="2.5" stroke-dasharray="6 4"/>
+          <path d="M47 32C41.5 23.5 31 20.5 20.5 25.5L13 21V43L20.5 38.5C31 43.5 41.5 40.5 47 32Z" fill="url(#gradFish)" fill-opacity="0.22" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/>
+          <circle cx="38.5" cy="30.5" r="2" fill="#f8fafc"/>
+          <path d="M24 32C26.5 29.5 29.5 34.5 32 32" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="gradRing" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#4ade80"/>
+            </linearGradient>
+            <linearGradient id="gradFish" x1="13" y1="21" x2="47" y2="43" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#22c55e"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <span class="opening-tag">SMART IOT FERMENTATION SYSTEM</span>
+      <h1 class="opening-title">FERMENFISH</h1>
+      <p class="opening-subtitle">
+        Sistem Kendali Suhu Otomatis (25°C – 30°C) &amp; Pemantauan Derajat Keasaman (pH) Fermentasi Ikan Berbasis Dual-Node ESP32
+      </p>
+
+      <div class="opening-features">
+        <div class="feat-item">
+          <span class="feat-label">Kendali Suhu</span>
+          <strong>25,0°C – 30,0°C</strong>
+          <small>Heater, Kipas &amp; Exhaust</small>
+        </div>
+        <div class="feat-item">
+          <span class="feat-label">Sensor pH</span>
+          <strong>Kalibrasi 3 Titik</strong>
+          <small>ESP32 Node #1 • GPIO 34</small>
+        </div>
+        <div class="feat-item">
+          <span class="feat-label">Cloud &amp; Log</span>
+          <strong>EMQX &amp; G-Sheet</strong>
+          <small>Real-Time &amp; Riwayat Data</small>
+        </div>
+      </div>
+
+      <div class="opening-status">
+        <span id="openingConnDot" class="dot"></span>
+        <span id="openingConnText">Menyiapkan koneksi EMQX Cloud...</span>
+      </div>
+
+      <button type="button" id="btnEnterApp" class="btn-enter" onclick="masukDashboard()">
+        <span>Masuk ke Menu Utama</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       LAYER UTAMA: MENU UTAMA DASHBOARD MONITORING & KONTROL
+       ======================================================================= -->
+  <div id="mainDashboard" class="container">
     <!-- HEADER -->
     <header class="topbar">
       <div class="brand">
@@ -18,9 +87,12 @@
         <p>Kendali Suhu Otomatis (25°C – 30°C) &amp; Monitoring pH Real-Time</p>
       </div>
       <div class="status-box">
-        <div class="conn-pill">
-          <span id="connDot" class="dot"></span>
-          <span id="connText">Menghubungkan EMQX...</span>
+        <div class="top-actions">
+          <button type="button" class="btn-opening" onclick="bukaOpening()">Layar Pembuka</button>
+          <div class="conn-pill">
+            <span id="connDot" class="dot"></span>
+            <span id="connText">Menghubungkan EMQX...</span>
+          </div>
         </div>
         <div id="lastUpdate" class="timestamp">Menunggu data sensor...</div>
       </div>
