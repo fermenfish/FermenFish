@@ -4,47 +4,36 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FermentFish — Monitoring & Kontrol Fermentasi IoT</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="is-loading">
   <!-- =======================================================================
-       LOADING / SPLASH SCREEN (OTOMATIS MASUK KE DASHBOARD)
+       LOADING SCREEN (FULLSCREEN OVERLAY -> OTOMATIS HILANG KE DASHBOARD)
        ======================================================================= -->
-  <div id="loadingScreen" class="loading-screen">
+  <div id="loadingScreen" class="loading-screen" style="position:fixed;inset:0;z-index:9999;background:#070c18;display:flex;align-items:center;justify-content:center;">
     <div class="loader-box">
-      <div class="loader-logo">
-        <div class="logo-pulse"></div>
-        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <circle cx="32" cy="32" r="29" stroke="url(#gradRing)" stroke-width="2" stroke-opacity="0.65"/>
-          <path d="M46 32C40.8 24 31 21.2 21 26L14 21.8V42.2L21 38C31 42.8 40.8 40 46 32Z" fill="url(#gradFish)" fill-opacity="0.2" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"/>
-          <circle cx="38" cy="30.5" r="1.8" fill="#f8fafc"/>
-          <defs>
-            <linearGradient id="gradRing" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#38bdf8"/>
-              <stop offset="1" stop-color="#4ade80"/>
-            </linearGradient>
-            <linearGradient id="gradFish" x1="14" y1="21" x2="46" y2="43" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#38bdf8"/>
-              <stop offset="1" stop-color="#22c55e"/>
-            </linearGradient>
-          </defs>
+      <div class="loader-spinner-wrap">
+        <div class="loader-ring"></div>
+        <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M50 32C43.5 22.5 31.5 19.5 19.5 25L11 20V44L19.5 39C31.5 44.5 43.5 41.5 50 32Z" fill="#38bdf8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="40.5" cy="30" r="2.5" fill="#f8fafc"/>
         </svg>
       </div>
 
       <h1 class="loader-title">FERMENFISH</h1>
-      <p class="loader-sub">IoT Fermentation Control &amp; Monitoring</p>
+      <p class="loader-sub">Memuat Sistem Monitoring IoT...</p>
 
       <div class="progress-track">
         <div id="progressFill" class="progress-fill"></div>
       </div>
-      <div id="loaderStatus" class="loader-status">Memuat antarmuka...</div>
+      <span id="loaderPercent" class="loader-percent">0%</span>
     </div>
   </div>
 
   <!-- =======================================================================
-       DASHBOARD UTAMA
+       HALAMAN UTAMA MONITORING
        ======================================================================= -->
   <div class="container">
     <!-- HEADER -->
@@ -186,6 +175,6 @@
     </section>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
