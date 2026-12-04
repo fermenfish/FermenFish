@@ -13,21 +13,33 @@ const CONFIG = {
 };
 
 // ============================================================================
-// KONTROL TRANSISI LAYER OPENING <-> MENU UTAMA
+// ANIMASI LOADING SCREEN OTOMATIS
 // ============================================================================
-function masukDashboard() {
-  const opening = document.getElementById("openingScreen");
-  if (opening) {
-    opening.classList.add("hidden");
-  }
-}
+(function jalankanLoadingScreen() {
+  const screen = document.getElementById("loadingScreen");
+  const fill = document.getElementById("progressFill");
+  const status = document.getElementById("loaderStatus");
+  if (!screen || !fill || !status) return;
 
-function bukaOpening() {
-  const opening = document.getElementById("openingScreen");
-  if (opening) {
-    opening.classList.remove("hidden");
-  }
-}
+  const langkah = [
+    { waktu: 100,  persen: 30,  teks: "Memuat antarmuka dashboard..." },
+    { waktu: 650,  persen: 65,  teks: "Menghubungkan ke EMQX Cloud..." },
+    { waktu: 1250, persen: 92,  teks: "Menyinkronkan riwayat data..." },
+    { waktu: 1850, persen: 100, teks: "Siap" }
+  ];
+
+  langkah.forEach(item => {
+    setTimeout(() => {
+      fill.style.width = `${item.persen}%`;
+      status.textContent = item.teks;
+    }, item.waktu);
+  });
+
+  setTimeout(() => {
+    screen.classList.add("fade-out");
+    document.body.classList.remove("is-loading");
+  }, 2200);
+})();
 
 // ============================================================================
 // INISIALISASI GRAFIK CHART.JS
@@ -231,18 +243,6 @@ async function muatLogSheet() {
 // ============================================================================
 // KONEKSI REAL-TIME EMQX CLOUD (MQTT OVER WSS)
 // ============================================================================
-function syncConnectionBadges(stateClass, mainText, openingText) {
-  document.getElementById("connDot").className = "dot " + stateClass;
-  document.getElementById("connText").textContent = mainText;
-
-  const openDot = document.getElementById("openingConnDot");
-  const openTxt = document.getElementById("openingConnText");
-  if (openDot && openTxt) {
-    openDot.className = "dot " + stateClass;
-    openTxt.textContent = openingText;
-  }
-}
-
 const client = mqtt.connect(CONFIG.mqttUrl, {
   username: CONFIG.mqttUser,
   password: CONFIG.mqttPass,
@@ -252,16 +252,19 @@ const client = mqtt.connect(CONFIG.mqttUrl, {
 });
 
 client.on("connect", () => {
-  syncConnectionBadges("online", "EMQX Cloud LIVE", "Sistem Siap • Terhubung EMQX Cloud");
+  document.getElementById("connDot").className = "dot online";
+  document.getElementById("connText").textContent = "EMQX Cloud LIVE";
   client.subscribe([CONFIG.topicMain, CONFIG.topicPh]);
 });
 
 client.on("reconnect", () => {
-  syncConnectionBadges("", "Menghubungkan ulang...", "Menghubungkan ulang ke EMQX...");
+  document.getElementById("connDot").className = "dot";
+  document.getElementById("connText").textContent = "Menghubungkan ulang...";
 });
 
 client.on("close", () => {
-  syncConnectionBadges("offline", "EMQX Terputus", "Koneksi EMQX terputus (Mode Riwayat Sheet)");
+  document.getElementById("connDot").className = "dot offline";
+  document.getElementById("connText").textContent = "EMQX Terputus";
 });
 
 client.on("message", (topic, message) => {
@@ -279,6 +282,6 @@ client.on("message", (topic, message) => {
   }
 });
 
-// Jalankan sinkronisasi awal & interval rutin di latar belakang sejak opening
+// Jalankan sinkronisasi awal & interval rutin di latar belakang saat loading screen berjalan
 muatLogSheet();
 setInterval(muatLogSheet, CONFIG.sheetRefreshMs);
