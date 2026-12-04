@@ -4,131 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FermentFish — Monitoring & Kontrol Fermentasi IoT</title>
+  <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-      --off: #475569;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
-    .container { max-width: 1060px; margin: 0 auto; }
-
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--card-border); margin-bottom: 22px;
-    }
-    .brand h1 { font-size: 1.55rem; letter-spacing: 0.5px; color: var(--accent); }
-    .brand p { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
-
-    .status-box { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
-      border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #1e293b;
-      border: 1px solid var(--card-border);
-    }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
-    .dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-    .dot.offline { background: var(--danger); }
-    .timestamp { font-size: 0.78rem; color: var(--muted); }
-
-    .grid-sensors {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 18px; margin-bottom: 18px;
-    }
-    .card {
-      background: var(--card); border: 1px solid var(--card-border);
-      border-radius: 14px; padding: 20px; margin-bottom: 20px;
-    }
-    .grid-sensors .card { margin-bottom: 0; }
-    .card-title {
-      font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.8px;
-      color: var(--muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
-      gap: 10px;
-    }
-    .metric-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
-    .metric-val { font-size: 2.7rem; font-weight: 700; line-height: 1; }
-    .metric-unit { font-size: 1.1rem; color: var(--muted); font-weight: 600; }
-
-    .pill {
-      display: inline-block; padding: 4px 10px; border-radius: 6px;
-      font-size: 0.78rem; font-weight: 600;
-    }
-    .pill-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
-    .pill-cold { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
-    .pill-hot { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-    .pill-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .pill-off { background: rgba(71, 85, 105, 0.35); color: #94a3b8; }
-
-    .sub-info { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
-
-    .grid-relays {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px; margin-bottom: 20px;
-    }
-    .relay-card {
-      background: var(--card); border: 1px solid var(--card-border);
-      border-radius: 12px; padding: 16px 18px; display: flex;
-      justify-content: space-between; align-items: center;
-    }
-    .relay-info h3 { font-size: 1rem; margin-bottom: 3px; }
-    .relay-info span { font-size: 0.78rem; color: var(--muted); }
-    .relay-state {
-      padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 0.85rem;
-      background: rgba(71, 85, 105, 0.35); color: var(--muted); border: 1px solid var(--off);
-    }
-    .relay-state.active {
-      background: rgba(34, 197, 94, 0.2); color: #4ade80; border-color: var(--ok);
-    }
-    .relay-state.active-heat {
-      background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: var(--warn);
-    }
-
-    .chart-card { height: 290px; position: relative; }
-
-    .table-actions { display: flex; align-items: center; gap: 10px; }
-    .sheet-status { font-size: 0.75rem; color: var(--muted); text-transform: none; letter-spacing: 0; }
-    .btn-refresh {
-      background: rgba(56, 189, 248, 0.15); color: var(--accent);
-      border: 1px solid var(--accent); border-radius: 8px; padding: 6px 12px;
-      font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: background 0.2s;
-    }
-    .btn-refresh:hover { background: rgba(56, 189, 248, 0.28); }
-
-    .table-wrap { overflow-x: auto; max-height: 380px; overflow-y: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
-    th {
-      position: sticky; top: 0; background: #162032; color: var(--muted);
-      padding: 11px 12px; border-bottom: 1px solid var(--card-border); font-weight: 600;
-    }
-    td { padding: 10px 12px; border-bottom: 1px solid rgba(51, 65, 85, 0.6); }
-    tr:hover td { background: rgba(56, 189, 248, 0.05); }
-
-    @media (max-width: 600px) {
-      .status-box { align-items: flex-start; }
-      .metric-val { font-size: 2.2rem; }
-    }
-  </style>
 </head>
 <body>
   <div class="container">
-    <header>
+    <!-- HEADER -->
+    <header class="topbar">
       <div class="brand">
+        <div class="brand-badge">IOT FERMENTATION CONTROL</div>
         <h1>FERMENFISH MONITOR</h1>
-        <p>Sistem Kendali Suhu (25°C – 30°C) & Monitoring pH Fermentasi Ikan</p>
+        <p>Kendali Suhu Otomatis (25°C – 30°C) &amp; Monitoring pH Real-Time</p>
       </div>
       <div class="status-box">
-        <div class="badge">
+        <div class="conn-pill">
           <span id="connDot" class="dot"></span>
           <span id="connText">Menghubungkan EMQX...</span>
         </div>
@@ -138,78 +28,103 @@
 
     <!-- KARTU SENSOR UTAMA -->
     <section class="grid-sensors">
-      <div class="card">
-        <div class="card-title">
-          <span>Suhu Ruang Fermentasi</span>
-          <span>DS18B20 (ESP32 #2)</span>
+      <!-- Kartu Suhu -->
+      <article class="card sensor-card">
+        <div class="card-header">
+          <span class="card-label">Suhu Ruang Fermentasi</span>
+          <span class="chip">DS18B20 • ESP32 #2</span>
         </div>
         <div class="metric-row">
           <span id="tempVal" class="metric-val">--.-</span>
           <span class="metric-unit">°C</span>
         </div>
-        <span id="tempBadge" class="pill pill-warn">Menunggu Pembacaan</span>
-        <div class="sub-info">Target Ideal: <strong>25,0°C – 30,0°C</strong></div>
-      </div>
+        <div class="range-track">
+          <div class="range-optimal-zone"></div>
+          <div id="tempMarker" class="range-marker" style="left: 50%;"></div>
+        </div>
+        <div class="range-labels">
+          <span>20°C</span>
+          <span class="optimal-text">Ideal: 25°C – 30°C</span>
+          <span>40°C</span>
+        </div>
+        <div class="card-footer">
+          <span id="tempBadge" class="pill pill-warn">Menunggu Pembacaan</span>
+        </div>
+      </article>
 
-      <div class="card">
-        <div class="card-title">
-          <span>Derajat Keasaman (pH)</span>
-          <span id="phVoltage">ADC: -- mV</span>
+      <!-- Kartu pH -->
+      <article class="card sensor-card">
+        <div class="card-header">
+          <span class="card-label">Derajat Keasaman (pH)</span>
+          <span id="phVoltage" class="chip">ADC: -- mV</span>
         </div>
         <div class="metric-row">
           <span id="phVal" class="metric-val">--.--</span>
           <span class="metric-unit">pH</span>
         </div>
-        <span id="phBadge" class="pill pill-warn">Menunggu Node pH</span>
-        <div class="sub-info">Node Sensor: <strong>ESP32 #1 (GPIO 34)</strong></div>
-      </div>
+        <div class="range-track ph-spectrum">
+          <div id="phMarker" class="range-marker" style="left: 50%;"></div>
+        </div>
+        <div class="range-labels">
+          <span>0 (Asam)</span>
+          <span>7 (Netral)</span>
+          <span>14 (Basa)</span>
+        </div>
+        <div class="card-footer">
+          <span id="phBadge" class="pill pill-warn">Menunggu Node pH</span>
+          <span class="node-note">ESP32 #1 • GPIO 34</span>
+        </div>
+      </article>
     </section>
 
     <!-- KARTU STATUS 3 RELAY -->
     <section class="grid-relays">
       <div class="relay-card">
         <div class="relay-info">
-          <h3>Relay 1 — Heater</h3>
-          <span>Aktif otomatis jika &lt; 25,0°C</span>
+          <span class="relay-tag">RELAY 1 • GPIO 25</span>
+          <h3>Heater Pemanas</h3>
+          <p>Aktif otomatis jika suhu &lt; 25,0°C</p>
         </div>
         <div id="relayHeater" class="relay-state">OFF</div>
       </div>
 
       <div class="relay-card">
         <div class="relay-info">
-          <h3>Relay 3 — Kipas Heater</h3>
-          <span>Menyala bersama Heater</span>
+          <span class="relay-tag">RELAY 3 • GPIO 27</span>
+          <h3>Kipas Heater</h3>
+          <p>Menyala serentak bersama Heater</p>
         </div>
         <div id="relayFan" class="relay-state">OFF</div>
       </div>
 
       <div class="relay-card">
         <div class="relay-info">
-          <h3>Relay 2 — Exhaust</h3>
-          <span>Aktif otomatis jika &gt; 30,0°C</span>
+          <span class="relay-tag">RELAY 2 • GPIO 26</span>
+          <h3>Exhaust Sirkulasi</h3>
+          <p>Aktif otomatis jika suhu &gt; 30,0°C</p>
         </div>
         <div id="relayExhaust" class="relay-state">OFF</div>
       </div>
     </section>
 
-    <!-- GRAFIK REAL-TIME -->
+    <!-- GRAFIK TREN -->
     <section class="card">
-      <div class="card-title">
-        <span>Grafik Tren Suhu & pH</span>
-        <span>EMQX Cloud + Riwayat Sheet</span>
+      <div class="card-header">
+        <span class="card-label">Grafik Tren Suhu &amp; pH</span>
+        <span class="chip">EMQX Cloud Live + Riwayat Sheet</span>
       </div>
-      <div class="chart-card">
+      <div class="chart-wrapper">
         <canvas id="telemetryChart"></canvas>
       </div>
     </section>
 
-    <!-- TABEL LOG DATA DARI GOOGLE SPREADSHEET -->
+    <!-- TABEL RIWAYAT GOOGLE SPREADSHEET -->
     <section class="card">
-      <div class="card-title">
-        <span>Riwayat Log Pengukuran (Google Spreadsheet)</span>
+      <div class="card-header">
+        <span class="card-label">Riwayat Log Pengukuran (Google Spreadsheet)</span>
         <div class="table-actions">
-          <span id="sheetSyncInfo" class="sheet-status"></span>
-          <button class="btn-refresh" onclick="muatLogSheet()">Muat Ulang Log</button>
+          <span id="sheetSyncInfo" class="sync-text"></span>
+          <button type="button" class="btn-refresh" onclick="muatLogSheet()">Muat Ulang Log</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -225,250 +140,15 @@
             </tr>
           </thead>
           <tbody id="sheetLogBody">
-            <tr><td colspan="6" style="color:#94a3b8;text-align:center;">Memuat riwayat dari Google Sheet...</td></tr>
+            <tr>
+              <td colspan="6" class="table-empty">Memuat riwayat dari Google Sheet...</td>
+            </tr>
           </tbody>
         </table>
       </div>
     </section>
   </div>
 
-  <script>
-    // =========================================================================
-    // 1. KONFIGURASI EMQX CLOUD & GOOGLE SPREADSHEET (FERMENFISH v2.1)
-    // =========================================================================
-    const MQTT_WSS_URL      = "wss://m2ef59e1.ala.asia-southeast1.emqxsl.com:8084/mqtt";
-    const MQTT_USER         = "fermenfish";
-    const MQTT_PASS         = "fermenfish123";
-    const TOPIC_MAIN        = "fermenfish/esp32-02/telemetry";
-    const TOPIC_PH          = "fermenfish/esp32-01/ph";
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzBRBhG7ExtdI1yQaf9wDe1_sqy9zrtCvBv7gVd9A7IisW00OsFbJS1w5ECca-lMrS5/exec";
-
-    // =========================================================================
-    // 2. GRAFIK CHART.JS
-    // =========================================================================
-    const maxPoints = 30;
-    const ctx = document.getElementById("telemetryChart").getContext("2d");
-    const telemetryChart = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels: [],
-        datasets: [
-          {
-            label: "Suhu (°C)",
-            data: [],
-            borderColor: "#38bdf8",
-            backgroundColor: "rgba(56, 189, 248, 0.15)",
-            yAxisID: "yTemp",
-            tension: 0.3,
-            fill: true
-          },
-          {
-            label: "pH",
-            data: [],
-            borderColor: "#4ade80",
-            backgroundColor: "rgba(74, 222, 128, 0.1)",
-            yAxisID: "yPh",
-            tension: 0.3,
-            fill: false
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: { legend: { labels: { color: "#f8fafc" } } },
-        scales: {
-          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
-          yTemp: {
-            type: "linear", position: "left", min: 20, max: 40,
-            ticks: { color: "#38bdf8" }, grid: { color: "rgba(148,163,184,0.1)" }
-          },
-          yPh: {
-            type: "linear", position: "right", min: 0, max: 14,
-            ticks: { color: "#4ade80" }, grid: { drawOnChartArea: false }
-          }
-        }
-      }
-    });
-
-    function tambahDataGrafik(labelWaktu, suhu, ph) {
-      telemetryChart.data.labels.push(labelWaktu);
-      telemetryChart.data.datasets[0].data.push(suhu);
-      telemetryChart.data.datasets[1].data.push(ph);
-
-      if (telemetryChart.data.labels.length > maxPoints) {
-        telemetryChart.data.labels.shift();
-        telemetryChart.data.datasets[0].data.shift();
-        telemetryChart.data.datasets[1].data.shift();
-      }
-      telemetryChart.update("none");
-    }
-
-    // =========================================================================
-    // 3. PEMBARUAN TAMPILAN SENSOR & RELAY
-    // =========================================================================
-    function setRelayUI(elId, isOn, isHeatStyle) {
-      const el = document.getElementById(elId);
-      el.textContent = isOn ? "ON" : "OFF";
-      el.className = "relay-state" + (isOn ? (isHeatStyle ? " active-heat" : " active") : "");
-    }
-
-    function updatePhUI(phVal, mvVal) {
-      if (typeof phVal === "number" && !isNaN(phVal)) {
-        document.getElementById("phVal").textContent = phVal.toFixed(2);
-        const phBadge = document.getElementById("phBadge");
-        if (phVal < 6.5) {
-          phBadge.textContent = "Kondisi Asam";
-          phBadge.className = "pill pill-warn";
-        } else if (phVal <= 7.5) {
-          phBadge.textContent = "Kondisi Netral";
-          phBadge.className = "pill pill-ok";
-        } else {
-          phBadge.textContent = "Kondisi Basa";
-          phBadge.className = "pill pill-cold";
-        }
-      }
-      if (typeof mvVal === "number" && !isNaN(mvVal)) {
-        document.getElementById("phVoltage").textContent = `ADC: ${mvVal.toFixed(0)} mV`;
-      }
-    }
-
-    function updateTelemetryUI(data) {
-      const suhu = (typeof data.t === "number") ? data.t : data.temperature;
-      const ph   = (typeof data.p === "number") ? data.p : data.ph;
-      const htr  = (data.h !== undefined) ? Boolean(data.h) : Boolean(data.heater);
-      const fan  = (data.f !== undefined) ? Boolean(data.f) : Boolean(data.fan_heater);
-      const exh  = (data.e !== undefined) ? Boolean(data.e) : Boolean(data.exhaust);
-
-      if (typeof suhu === "number") {
-        document.getElementById("tempVal").textContent = suhu.toFixed(1);
-        const tBadge = document.getElementById("tempBadge");
-
-        if (suhu < 25.0) {
-          tBadge.textContent = "Suhu Rendah (< 25°C) — Pemanasan";
-          tBadge.className = "pill pill-cold";
-        } else if (suhu > 30.0) {
-          tBadge.textContent = "Suhu Tinggi (> 30°C) — Sirkulasi";
-          tBadge.className = "pill pill-hot";
-        } else {
-          tBadge.textContent = "Suhu Optimal (25°C – 30°C)";
-          tBadge.className = "pill pill-ok";
-        }
-      }
-
-      if (typeof ph === "number") {
-        updatePhUI(ph, null);
-      }
-
-      setRelayUI("relayHeater",  htr, true);
-      setRelayUI("relayFan",     fan, true);
-      setRelayUI("relayExhaust", exh, false);
-
-      const nowStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
-      document.getElementById("lastUpdate").textContent = `Update EMQX terakhir: ${nowStr}`;
-
-      if (typeof suhu === "number" && typeof ph === "number") {
-        tambahDataGrafik(nowStr, suhu, ph);
-      }
-    }
-
-    // =========================================================================
-    // 4. MEMUAT LOG TABEL DARI GOOGLE SPREADSHEET
-    // =========================================================================
-    function badgeStatus(val) {
-      const isOn = String(val).toUpperCase() === "ON" || val === 1 || val === "1";
-      return `<span class="pill ${isOn ? "pill-ok" : "pill-off"}">${isOn ? "ON" : "OFF"}</span>`;
-    }
-
-    async function muatLogSheet() {
-      const tbody = document.getElementById("sheetLogBody");
-      const statusEl = document.getElementById("sheetSyncInfo");
-      statusEl.textContent = "Menyinkronkan...";
-
-      try {
-        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=read&_=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const rows = await res.json();
-
-        const syncTime = new Date().toLocaleTimeString("id-ID", { hour12: false });
-        statusEl.textContent = `Sinkron: ${syncTime}`;
-
-        if (!Array.isArray(rows) || rows.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" style="color:#94a3b8;text-align:center;">Terhubung ke Google Sheet, tetapi belum ada baris data pengukuran.</td></tr>`;
-          return;
-        }
-
-        tbody.innerHTML = rows.map(r => `
-          <tr>
-            <td>${r.waktu}</td>
-            <td><strong>${Number(r.suhu).toFixed(2)}</strong></td>
-            <td><strong>${Number(r.ph).toFixed(2)}</strong></td>
-            <td>${badgeStatus(r.heater)}</td>
-            <td>${badgeStatus(r.fan)}</td>
-            <td>${badgeStatus(r.exhaust)}</td>
-          </tr>
-        `).join("");
-
-        // Isi grafik awal dari riwayat Sheet jika grafik masih kosong
-        if (telemetryChart.data.labels.length === 0) {
-          const riwayatUrut = [...rows].reverse();
-          riwayatUrut.forEach(r => {
-            const jam = String(r.waktu).split(" ").pop() || r.waktu;
-            tambahDataGrafik(jam, Number(r.suhu), Number(r.ph));
-          });
-        }
-      } catch (err) {
-        statusEl.textContent = "Gagal sinkron";
-        tbody.innerHTML = `<tr><td colspan="6" style="color:#fca5a5;text-align:center;">Gagal memuat log Sheet. Pastikan Apps Script sudah di-deploy ulang sebagai New Version (akses Anyone).</td></tr>`;
-      }
-    }
-
-    // =========================================================================
-    // 5. KONEKSI REAL-TIME EMQX CLOUD (MQTT OVER WSS)
-    // =========================================================================
-    const client = mqtt.connect(MQTT_WSS_URL, {
-      username: MQTT_USER,
-      password: MQTT_PASS,
-      clientId: "WEB-FF-" + Math.random().toString(16).substring(2, 8),
-      clean: true,
-      reconnectPeriod: 5000
-    });
-
-    client.on("connect", () => {
-      document.getElementById("connDot").className = "dot online";
-      document.getElementById("connText").textContent = "EMQX Cloud LIVE";
-      client.subscribe([TOPIC_MAIN, TOPIC_PH]);
-    });
-
-    client.on("reconnect", () => {
-      document.getElementById("connDot").className = "dot";
-      document.getElementById("connText").textContent = "Menghubungkan ulang...";
-    });
-
-    client.on("close", () => {
-      document.getElementById("connDot").className = "dot offline";
-      document.getElementById("connText").textContent = "EMQX Terputus";
-    });
-
-    client.on("message", (topic, message) => {
-      try {
-        const payload = JSON.parse(message.toString());
-        if (topic === TOPIC_MAIN) {
-          updateTelemetryUI(payload);
-        } else if (topic === TOPIC_PH) {
-          const phVal = (typeof payload.p === "number") ? payload.p : payload.ph;
-          const mvVal = (typeof payload.v === "number") ? payload.v : payload.mv;
-          updatePhUI(phVal, mvVal);
-        }
-      } catch (err) {
-        console.error("Format JSON tidak valid:", err);
-      }
-    });
-
-    // Muat log tabel saat halaman dibuka & perbarui otomatis tiap 60 detik
-    muatLogSheet();
-    setInterval(muatLogSheet, 60000);
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
