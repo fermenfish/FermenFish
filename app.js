@@ -13,32 +13,33 @@ const CONFIG = {
 };
 
 // ============================================================================
-// ANIMASI LOADING SCREEN OTOMATIS
+// LOADING SCREEN OTOMATIS -> MASUK KE HALAMAN MONITORING
 // ============================================================================
 (function jalankanLoadingScreen() {
   const screen = document.getElementById("loadingScreen");
   const fill = document.getElementById("progressFill");
-  const status = document.getElementById("loaderStatus");
-  if (!screen || !fill || !status) return;
+  const pct = document.getElementById("loaderPercent");
+  if (!screen) return;
 
-  const langkah = [
-    { waktu: 100,  persen: 30,  teks: "Memuat antarmuka dashboard..." },
-    { waktu: 650,  persen: 65,  teks: "Menghubungkan ke EMQX Cloud..." },
-    { waktu: 1250, persen: 92,  teks: "Menyinkronkan riwayat data..." },
-    { waktu: 1850, persen: 100, teks: "Siap" }
-  ];
+  let progress = 0;
+  const timer = setInterval(() => {
+    progress += 5;
+    if (progress > 100) progress = 100;
 
-  langkah.forEach(item => {
-    setTimeout(() => {
-      fill.style.width = `${item.persen}%`;
-      status.textContent = item.teks;
-    }, item.waktu);
-  });
+    if (fill) fill.style.width = `${progress}%`;
+    if (pct) pct.textContent = `${progress}%`;
 
-  setTimeout(() => {
-    screen.classList.add("fade-out");
-    document.body.classList.remove("is-loading");
-  }, 2200);
+    if (progress >= 100) {
+      clearInterval(timer);
+      setTimeout(() => {
+        screen.classList.add("fade-out");
+        document.body.classList.remove("is-loading");
+        setTimeout(() => {
+          screen.style.display = "none";
+        }, 500);
+      }, 250);
+    }
+  }, 75);
 })();
 
 // ============================================================================
