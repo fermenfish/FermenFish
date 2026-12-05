@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=5" />
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -143,55 +143,52 @@
       </div>
     </section>
 
-    <!-- Grafik Suhu & pH + Log Google Sheet -->
-    <section class="grid-2-bottom">
-      <!-- Grafik Suhu dan pH -->
-      <div class="card">
-        <div class="section-head">
-          <div>
-            <span class="card-title">GRAFIK REAL-TIME & RIWAYAT</span>
-            <h2>Grafik Suhu & pH Fermentasi</h2>
-          </div>
-          <button id="syncBtn" class="btn-sync" type="button">Sync Sheet</button>
+    <!-- Bagian Grafik (Terpisah Penuh) -->
+    <section class="card section-block">
+      <div class="section-head">
+        <div>
+          <span class="card-title">GRAFIK RIWAYAT PEMANTAUAN</span>
+          <h2>Tren Suhu & pH Fermentasi</h2>
         </div>
-        <div class="chart-container">
-          <canvas id="sensorChart"></canvas>
+        <button id="syncBtn" class="btn-sync" type="button">Muat Ulang Data</button>
+      </div>
+      <div class="chart-container">
+        <canvas id="sensorChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Bagian Tabel Log Monitoring (Terpisah di Bawah Grafik) -->
+    <section class="card section-block">
+      <div class="section-head">
+        <div>
+          <span class="card-title">RIWAYAT LOG MONITORING</span>
+          <h2>Data Rekaman Sensor & Aktuator</h2>
         </div>
+        <span id="sheetStatus" class="chip-info">Memuat log...</span>
       </div>
 
-      <!-- Tabel Log Google Sheet -->
-      <div class="card">
-        <div class="section-head">
-          <div>
-            <span class="card-title">DATABASE GOOGLE SHEET</span>
-            <h2>Log Data Fermentasi</h2>
-          </div>
-          <span id="sheetStatus" class="chip-info">Memuat log...</span>
-        </div>
-
-        <div class="table-wrap">
-          <table class="log-table">
-            <thead>
-              <tr>
-                <th>Waktu</th>
-                <th>Suhu</th>
-                <th>pH</th>
-                <th>Heater</th>
-                <th>Kipas</th>
-                <th>Exhaust</th>
-              </tr>
-            </thead>
-            <tbody id="logTableBody">
-              <tr>
-                <td colspan="6" class="empty-row">Mengambil riwayat dari Google Sheet...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="table-wrap">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>Hari, Tanggal & Jam</th>
+              <th>Suhu (°C)</th>
+              <th>pH</th>
+              <th>Heater</th>
+              <th>Kipas Heater</th>
+              <th>Exhaust</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody">
+            <tr>
+              <td colspan="6" class="empty-row">Mengambil riwayat data monitoring...</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
