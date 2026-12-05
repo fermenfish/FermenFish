@@ -13,6 +13,35 @@ let chartTemps = [];
 let chartPhs = [];
 
 // ============================================================================
+// HELPER FORMAT WAKTU -> HARI, TANGGAL & JAM SAJA (TANPA GMT+0700)
+// ============================================================================
+function formatHariTanggalJam(rawWaktu) {
+  if (!rawWaktu) return '-';
+  const str = String(rawWaktu).trim();
+
+  // Bersihkan teks tambahan "GMT+0700 (Waktu Indonesia Barat)" jika gagal diparse
+  const parsed = new Date(str);
+  if (!Number.isNaN(parsed.getTime())) {
+    const hari = parsed.toLocaleDateString('id-ID', { weekday: 'short' });
+    const tanggal = parsed.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+    const jam = parsed.toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    }).replace(/\./g, ':');
+
+    return `${hari}, ${tanggal} • ${jam}`;
+  }
+
+  return str.replace(/\s*GMT.*$/i, '');
+}
+
+// ============================================================================
 // 1. LOADING SCREEN + TOMBOL MULAI
 // ============================================================================
 function setupLoadingScreen() {
@@ -129,18 +158,20 @@ function renderChart() {
           label: 'Suhu (°C)',
           data: chartTemps,
           borderColor: '#38bdf8',
-          backgroundColor: 'rgba(56, 189, 248, 0.12)',
+          backgroundColor: 'rgba(56, 189, 248, 0.14)',
           borderWidth: 2,
           tension: 0.3,
+          fill: true,
           yAxisID: 'yTemp'
         },
         {
           label: 'pH',
           data: chartPhs,
-          borderColor: '#10b981',
-          backgroundColor: 'rgba(16, 185, 129, 0.12)',
+          borderColor: '#22c55e',
+          backgroundColor: 'rgba(34, 197, 94, 0.14)',
           borderWidth: 2,
           tension: 0.3,
+          fill: true,
           yAxisID: 'yPh'
         }
       ]
@@ -153,12 +184,14 @@ function renderChart() {
       },
       scales: {
         x: {
-          ticks: { color: '#94a3b8', maxRotation: 0, autoSkip: true, maxTicksLimit: 7 },
+          ticks: { color: '#94a3b8', maxRotation: 25, autoSkip: true, maxTicksLimit: 10 },
           grid: { color: 'rgba(148, 163, 184, 0.08)' }
         },
         yTemp: {
           type: 'linear',
           position: 'left',
+          min: 15,
+          max: 40,
           title: { display: true, text: 'Suhu (°C)', color: '#38bdf8' },
           ticks: { color: '#38bdf8' },
           grid: { color: 'rgba(148, 163, 184, 0.08)' }
@@ -168,8 +201,8 @@ function renderChart() {
           position: 'right',
           min: 0,
           max: 14,
-          title: { display: true, text: 'pH', color: '#10b981' },
-          ticks: { color: '#10b981' },
+          title: { display: true, text: 'pH', color: '#22c55e' },
+          ticks: { color: '#22c55e' },
           grid: { drawOnChartArea: false }
         }
       }
@@ -179,12 +212,12 @@ function renderChart() {
 
 function appendChartPoint(temp, ph) {
   if (typeof temp !== 'number' || Number.isNaN(temp)) return;
-  const label = new Date().toTimeString().slice(0, 5);
+  const label = formatHariTanggalJam(new Date());
   chartLabels.push(label);
   chartTemps.push(temp);
   chartPhs.push(typeof ph === 'number' && ph > 0 ? ph : (chartPhs[chartPhs.length - 1] || null));
 
-  if (chartLabels.length > 20) {
+  if (chartLabels.length > 25) {
     chartLabels.shift();
     chartTemps.shift();
     chartPhs.shift();
@@ -195,13 +228,18 @@ function appendChartPoint(temp, ph) {
 // ============================================================================
 // 4. AMBIL LOG & RIWAYAT GRAFIK DARI GOOGLE SHEET
 // ============================================================================
+function renderStatusPill(val) {
+  const isOn = val === 1 || val === '1' || String(val).toUpperCase() === 'ON' || val === true;
+  return `<span class="log-pill ${isOn ? 'on' : 'off'}">${isOn ? 'ON' : 'OFF'}</span>`;
+}
+
 async function fetchGoogleSheetLogs() {
   const sheetStatus = document.getElementById('sheetStatus');
   const tbody = document.getElementById('logTableBody');
   sheetStatus.textContent = 'Menyinkronkan...';
 
   try {
-    const res = await fetch(`${CONFIG.sheetUrl}?action=read&limit=20`);
+    const res = await fetch(`${CONFIG.sheetUrl}?action=read&limit=30&_=${Date.now()}`);
     const data = await res.json();
     const rows = Array.isArray(data) ? data : (data.data || []);
 
@@ -211,38 +249,40 @@ async function fetchGoogleSheetLogs() {
       return;
     }
 
-    sheetStatus.textContent = `${rows.length} Log Terbaru`;
+    sheetStatus.textContent = `${rows.length} Data Log`;
 
-    // Isi tabel log (terbaru di atas)
-    const terbaru = [...rows].reverse();
-    tbody.innerHTML = terbaru.map(r => {
-      const waktu = r.waktu || r.timestamp || r.Waktu || '-';
+    // Urutkan agar data terbaru berada di baris paling atas tabel log
+    const isNewestFirst = rows.length > 1 && new Date(rows[0].waktu || rows[0].timestamp) >= new Date(rows[rows.length - 1].waktu || rows[rows.length - 1].timestamp);
+    const forTable = isNewestFirst ? rows : [...rows].reverse();
+    const forChart = isNewestFirst ? [...rows].reverse() : rows;
+
+    tbody.innerHTML = forTable.map(r => {
+      const waktuRingkas = formatHariTanggalJam(r.waktu || r.timestamp || r.Waktu);
       const suhu = Number(r.suhu ?? r.t ?? r.Suhu ?? 0).toFixed(1);
       const ph = Number(r.ph ?? r.p ?? r.pH ?? 0).toFixed(2);
-      const h = Number(r.heater ?? r.h ?? r.Heater ?? 0) === 1 ? 'ON' : 'OFF';
-      const f = Number(r.fan ?? r.f ?? r.Kipas ?? 0) === 1 ? 'ON' : 'OFF';
-      const e = Number(r.exhaust ?? r.e ?? r.Exhaust ?? 0) === 1 ? 'ON' : 'OFF';
+      const h = r.heater ?? r.h ?? r.Heater ?? 0;
+      const f = r.fan ?? r.f ?? r.Kipas ?? 0;
+      const e = r.exhaust ?? r.e ?? r.Exhaust ?? 0;
 
       return `
         <tr>
-          <td>${waktu}</td>
-          <td>${suhu} °C</td>
-          <td>${ph}</td>
-          <td>${h}</td>
-          <td>${f}</td>
-          <td>${e}</td>
+          <td>${waktuRingkas}</td>
+          <td><strong>${suhu} °C</strong></td>
+          <td><strong>${ph}</strong></td>
+          <td>${renderStatusPill(h)}</td>
+          <td>${renderStatusPill(f)}</td>
+          <td>${renderStatusPill(e)}</td>
         </tr>
       `;
     }).join('');
 
-    // Isi grafik dari riwayat Google Sheet (kronologis lama -> baru)
-    chartLabels = rows.map(r => String(r.waktu || r.timestamp || r.Waktu || '').slice(-8));
-    chartTemps = rows.map(r => Number(r.suhu ?? r.t ?? r.Suhu ?? 0));
-    chartPhs = rows.map(r => Number(r.ph ?? r.p ?? r.pH ?? 0));
+    chartLabels = forChart.map(r => formatHariTanggalJam(r.waktu || r.timestamp || r.Waktu));
+    chartTemps = forChart.map(r => Number(r.suhu ?? r.t ?? r.Suhu ?? 0));
+    chartPhs = forChart.map(r => Number(r.ph ?? r.p ?? r.pH ?? 0));
     renderChart();
   } catch (err) {
-    sheetStatus.textContent = 'Sheet Offline';
-    tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Gagal memuat log Google Sheet. Pastikan Apps Script mendukung action=read.</td></tr>';
+    sheetStatus.textContent = 'Gagal Memuat';
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Gagal memuat log Google Sheet.</td></tr>';
   }
 }
 
