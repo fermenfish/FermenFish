@@ -3,178 +3,170 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FermentFish — Monitoring & Kontrol Fermentasi IoT</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <title>FERMENFISH MONITOR — IoT Fermentation Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Library MQTT.js & Chart.js -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body class="is-loading">
-  <!-- =======================================================================
-       LOADING SCREEN (FULLSCREEN OVERLAY -> OTOMATIS HILANG KE DASHBOARD)
-       ======================================================================= -->
-  <div id="loadingScreen" class="loading-screen" style="position:fixed;inset:0;z-index:9999;background:#070c18;display:flex;align-items:center;justify-content:center;">
-    <div class="loader-box">
-      <div class="loader-spinner-wrap">
-        <div class="loader-ring"></div>
-        <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M50 32C43.5 22.5 31.5 19.5 19.5 25L11 20V44L19.5 39C31.5 44.5 43.5 41.5 50 32Z" fill="#38bdf8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round"/>
-          <circle cx="40.5" cy="30" r="2.5" fill="#f8fafc"/>
+<body>
+  <!-- ===================================================================== -->
+  <!-- LOADING / WELCOME SCREEN DENGAN TOMBOL MASUK                          -->
+  <!-- ===================================================================== -->
+  <div id="splashScreen" class="splash-overlay">
+    <div class="splash-card">
+      <div class="splash-badge">IOT FERMENTATION CONTROL</div>
+      <h1 class="splash-title">FERMENFISH MONITOR</h1>
+      <p class="splash-subtitle">
+        Sistem Pemantauan & Kendali Otomatis Suhu serta Derajat Keasaman (pH) Fermentasi Ikan
+      </p>
+
+      <div class="loader-wrapper" id="loaderWrapper">
+        <div class="loader-bar-bg">
+          <div class="loader-bar-fill" id="loaderBarFill"></div>
+        </div>
+        <span class="loader-text" id="loaderText">Memuat sistem monitoring... 0%</span>
+      </div>
+
+      <button id="enterDashboardBtn" class="enter-btn hidden" type="button">
+        <span>MASUK KE DASHBOARD</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
         </svg>
-      </div>
-
-      <h1 class="loader-title">FERMENFISH</h1>
-      <p class="loader-sub">Memuat Sistem Monitoring IoT...</p>
-
-      <div class="progress-track">
-        <div id="progressFill" class="progress-fill"></div>
-      </div>
-      <span id="loaderPercent" class="loader-percent">0%</span>
+      </button>
     </div>
   </div>
 
-  <!-- =======================================================================
-       HALAMAN UTAMA MONITORING
-       ======================================================================= -->
-  <div class="container">
-    <!-- HEADER -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-badge">IOT FERMENTATION CONTROL</div>
+  <!-- ===================================================================== -->
+  <!-- DASHBOARD UTAMA                                                       -->
+  <!-- ===================================================================== -->
+  <main id="mainDashboard" class="container dashboard-locked">
+    <!-- Header -->
+    <header class="top-header">
+      <div class="title-group">
+        <span class="eyebrow-badge">IOT FERMENTATION CONTROL</span>
         <h1>FERMENFISH MONITOR</h1>
-        <p>Kendali Suhu Otomatis (25°C – 30°C) &amp; Monitoring pH Real-Time</p>
+        <p class="subtitle">Kendali Suhu Otomatis (25°C – 30°C) & Monitoring pH Real-Time</p>
       </div>
-      <div class="status-box">
-        <div class="conn-pill">
-          <span id="connDot" class="dot"></span>
-          <span id="connText">Menghubungkan EMQX...</span>
+
+      <div class="status-group">
+        <div class="live-pill" id="mqttStatusPill">
+          <span class="status-dot" id="mqttDot"></span>
+          <span id="mqttStatusText">Menghubungkan EMQX...</span>
         </div>
-        <div id="lastUpdate" class="timestamp">Menunggu data sensor...</div>
+        <div class="last-update" id="lastUpdateText">Menunggu data sensor...</div>
       </div>
     </header>
 
-    <!-- KARTU SENSOR UTAMA -->
-    <section class="grid-sensors">
+    <!-- 2 Kartu Sensor Utama (Tanpa Tulisan GPIO) -->
+    <section class="sensor-grid">
       <!-- Kartu Suhu -->
       <article class="card sensor-card">
         <div class="card-header">
-          <span class="card-label">Suhu Ruang Fermentasi</span>
-          <span class="chip">DS18B20 • ESP32 #2</span>
+          <span class="card-label">SUHU RUANG FERMENTASI</span>
+          <span class="chip chip-blue">SENSOR SUHU</span>
         </div>
+
         <div class="metric-row">
-          <span id="tempVal" class="metric-val">--.-</span>
+          <span class="metric-value" id="tempValue">--.-</span>
           <span class="metric-unit">°C</span>
         </div>
-        <div class="range-track">
-          <div class="range-optimal-zone"></div>
-          <div id="tempMarker" class="range-marker" style="left: 50%;"></div>
+
+        <div class="range-wrapper">
+          <div class="temp-track">
+            <div class="temp-ideal-zone"></div>
+            <div class="range-thumb" id="tempThumb" style="left: 50%;"></div>
+          </div>
+          <div class="range-labels">
+            <span>20°C</span>
+            <span class="ideal-text">Ideal: 25°C – 30°C</span>
+            <span>40°C</span>
+          </div>
         </div>
-        <div class="range-labels">
-          <span>20°C</span>
-          <span class="optimal-text">Ideal: 25°C – 30°C</span>
-          <span>40°C</span>
-        </div>
+
         <div class="card-footer">
-          <span id="tempBadge" class="pill pill-warn">Menunggu Pembacaan</span>
+          <span class="status-badge badge-neutral" id="tempConditionBadge">Menunggu pembacaan suhu...</span>
         </div>
       </article>
 
       <!-- Kartu pH -->
       <article class="card sensor-card">
         <div class="card-header">
-          <span class="card-label">Derajat Keasaman (pH)</span>
-          <span id="phVoltage" class="chip">ADC: -- mV</span>
+          <span class="card-label">DERAJAT KEASAMAN (PH)</span>
+          <span class="chip chip-blue" id="adcChip">ADC: -- mV</span>
         </div>
+
         <div class="metric-row">
-          <span id="phVal" class="metric-val">--.--</span>
+          <span class="metric-value" id="phValue">--.--</span>
           <span class="metric-unit">pH</span>
         </div>
-        <div class="range-track ph-spectrum">
-          <div id="phMarker" class="range-marker" style="left: 50%;"></div>
+
+        <div class="range-wrapper">
+          <div class="ph-track">
+            <div class="range-thumb" id="phThumb" style="left: 50%;"></div>
+          </div>
+          <div class="range-labels">
+            <span>0 (Asam)</span>
+            <span>7 (Netral)</span>
+            <span>14 (Basa)</span>
+          </div>
         </div>
-        <div class="range-labels">
-          <span>0 (Asam)</span>
-          <span>7 (Netral)</span>
-          <span>14 (Basa)</span>
-        </div>
+
         <div class="card-footer">
-          <span id="phBadge" class="pill pill-warn">Menunggu Node pH</span>
-          <span class="node-note">ESP32 #1 • GPIO 34</span>
+          <span class="status-badge badge-neutral" id="phConditionBadge">Menunggu pembacaan pH...</span>
         </div>
       </article>
     </section>
 
-    <!-- KARTU STATUS 3 RELAY -->
-    <section class="grid-relays">
-      <div class="relay-card">
+    <!-- 3 Kartu Aktuator Relay (Tanpa Tulisan GPIO) -->
+    <section class="relay-grid">
+      <article class="card relay-card" id="cardHeater">
         <div class="relay-info">
-          <span class="relay-tag">RELAY 1 • GPIO 25</span>
+          <span class="relay-tag">CHANNEL 1</span>
           <h3>Heater Pemanas</h3>
           <p>Aktif otomatis jika suhu &lt; 25,0°C</p>
         </div>
-        <div id="relayHeater" class="relay-state">OFF</div>
-      </div>
+        <div class="relay-state off" id="stateHeater">OFF</div>
+      </article>
 
-      <div class="relay-card">
+      <article class="card relay-card" id="cardFanHeater">
         <div class="relay-info">
-          <span class="relay-tag">RELAY 3 • GPIO 27</span>
+          <span class="relay-tag">CHANNEL 2</span>
           <h3>Kipas Heater</h3>
           <p>Menyala serentak bersama Heater</p>
         </div>
-        <div id="relayFan" class="relay-state">OFF</div>
-      </div>
+        <div class="relay-state off" id="stateFanHeater">OFF</div>
+      </article>
 
-      <div class="relay-card">
+      <article class="card relay-card" id="cardExhaust">
         <div class="relay-info">
-          <span class="relay-tag">RELAY 2 • GPIO 26</span>
+          <span class="relay-tag">CHANNEL 3</span>
           <h3>Exhaust Sirkulasi</h3>
           <p>Aktif otomatis jika suhu &gt; 30,0°C</p>
         </div>
-        <div id="relayExhaust" class="relay-state">OFF</div>
-      </div>
+        <div class="relay-state off" id="stateExhaust">OFF</div>
+      </article>
     </section>
 
-    <!-- GRAFIK TREN -->
-    <section class="card">
-      <div class="card-header">
-        <span class="card-label">Grafik Tren Suhu &amp; pH</span>
-        <span class="chip">EMQX Cloud Live + Riwayat Sheet</span>
-      </div>
-      <div class="chart-wrapper">
-        <canvas id="telemetryChart"></canvas>
-      </div>
-    </section>
-
-    <!-- TABEL RIWAYAT GOOGLE SPREADSHEET -->
-    <section class="card">
-      <div class="card-header">
-        <span class="card-label">Riwayat Log Pengukuran (Google Spreadsheet)</span>
-        <div class="table-actions">
-          <span id="sheetSyncInfo" class="sync-text"></span>
-          <button type="button" class="btn-refresh" onclick="muatLogSheet()">Muat Ulang Log</button>
+    <!-- Grafik Tren Historis (Opsional jika terhubung dengan Google Sheet) -->
+    <section class="card chart-card">
+      <div class="chart-header">
+        <div>
+          <span class="card-label">GRAFIK RIWAYAT PEMANTAUAN</span>
+          <h2>Tren Suhu & pH Fermentasi</h2>
         </div>
+        <button class="refresh-btn" id="refreshHistoryBtn" type="button">Muat Ulang Data</button>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Waktu (WIB)</th>
-              <th>Suhu (°C)</th>
-              <th>pH</th>
-              <th>Heater</th>
-              <th>Kipas Heater</th>
-              <th>Exhaust</th>
-            </tr>
-          </thead>
-          <tbody id="sheetLogBody">
-            <tr>
-              <td colspan="6" class="table-empty">Memuat riwayat dari Google Sheet...</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="chart-box">
+        <canvas id="historyChart"></canvas>
       </div>
     </section>
-  </div>
+  </main>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js"></script>
 </body>
 </html>
